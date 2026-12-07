@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Setup — card2auction</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <p><a href="/">← monitor</a></p>
+    <h1>eBay onboarding</h1>
+    <p class="sub">Connect once. List and verify from this local UI.</p>
+  </header>
+
+  <section class="status-row">
+    <div class="pill"><span>step</span><strong>{{ state.step }} / 4</strong></div>
+    <div class="pill"><span>keyset</span><strong>{{ state.keyset_ok }}</strong></div>
+    <div class="pill"><span>oauth</span><strong>{{ state.connected }}</strong></div>
+    <div class="pill"><span>policies</span><strong>{{ state.policies_ok }}</strong></div>
+    <div class="pill"><span>env</span><strong>{% if state.sandbox %}sandbox{% else %}production{% endif %}</strong></div>
+  </section>
+
+  <nav class="status-row">
+    <a class="btn" href="/setup?step=1">1 Keys</a>
+    <a class="btn" href="/setup?step=2">2 Sign in</a>
+    <a class="btn" href="/setup?step=3">3 Policies</a>
+    <a class="btn" href="/setup?step=4">4 Verify</a>
+  </nav>
+
+  {% if message %}<p class="sub">{{ message }}</p>{% endif %}
+  {% if error %}<p class="err">{{ error }}</p>{% endif %}
+
+  {% if step == 1 %}
+  <section>
+    <h2>1. Developer keyset</h2>
+    <p class="sub">From <a href="https://developer.ebay.com/" target="_blank" rel="noreferrer">developer.ebay.com</a> Application Keys + RuName.</p>
+    <form method="post" action="/setup/keys" class="form">
+      <label>App ID (Client ID)
+        <input name="ebay_app_id" value="{{ settings.ebay_app_id }}" required />
+      </label>
+      <label>Cert ID (Client Secret)
+        <input name="ebay_cert_id" value="{{ settings.ebay_cert_id }}" required />
+      </label>
+      <label>RuName
+        <input name="ebay_ru_name" value="{{ settings.ebay_ru_name }}" required />
+      </label>
+      <label>Environment
+        <select name="ebay_sandbox">
+          <option value="true" {% if settings.ebay_sandbox %}selected{% endif %}>Sandbox (recommended first)</option>
+          <option value="false" {% if not settings.ebay_sandbox %}selected{% endif %}>Production</option>
+        </select>
+      </label>
+      <button type="submit">Save keys</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if step == 2 %}
+  <section>
+    <h2>2. Sign in with eBay</h2>
+    {% if not state.keyset_ok %}
+      <p class="err">Save keys on step 1 first.</p>
+    {% elif state.connected %}
+      <p>Connected. Refresh token is stored in <code>.env</code>.</p>
+      <p><a class="btn" href="/ebay/connect">Reconnect / refresh scopes</a></p>
+      <p><a class="btn" href="/setup?step=3">Continue to policies →</a></p>
+    {% else %}
+      <ol class="events">
+        <li>Click Connect — approve scopes on eBay</li>
+        <li>Copy the <code>code</code> from the success URL (or paste the whole URL)</li>
+        <li>Submit below</li>
+      </ol>
+      <p><a class="btn" href="/ebay/connect?next=/setup?step=2">Connect eBay</a></p>
+      <form method="post" action="/setup/oauth" class="form">
+        <label>Authorization code
+          <input name="code" placeholder="v^1.1#i^1#..." />
+        </label>
+        <label>Or full redirect URL
+          <input name="redirect_url" placeholder="https://...?...&code=..." />
+        </label>
+        <button type="submit">Save refresh token</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if step == 3 %}
+  <section>
+    <h2>3. Business policies</h2>
+    <p class="sub">Create these in Seller Hub if the lists are empty, then pick them here.</p>
+    {% if policy_error %}<p class="err">{{ policy_error }}</p>{% endif %}
+    {% if not state.connected %}
+      <p class="err">Connect eBay on step 2 first.</p>
+    {% else %}
+    <form method="post" action="/setup/policies" class="form">
+      <label>Fulfillment (shipping)
+        <select name="fulfillment_policy_id" required>
+          <option value="">— select —</option>
+          {% for p in summary.fulfillment %}
+          <option value="{{ p.id }}" {% if p.id == settings.ebay_fulfillment_policy_id %}selected{% endif %}>{{ p.name }} ({{ p.id }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Payment
+        <select name="payment_policy_id" required>
+          <option value="">— select —</option>
+          {% for p in summary.payment %}
+          <option value="{{ p.id }}" {% if p.id == settings.ebay_payment_policy_id %}selected{% endif %}>{{ p.name }} ({{ p.id }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Return
+        <select name="return_policy_id" required>
+          <option value="">— select —</option>
+          {% for p in summary.return %}
+          <option value="{{ p.id }}" {% if p.id == settings.ebay_return_policy_id %}selected{% endif %}>{{ p.name }} ({{ p.id }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Ship-from location
+        <select name="location_key" required>
+          <option value="">— select —</option>
+          {% for L in summary.locations %}
+          <option value="{{ L.key }}" {% if L.key == settings.ebay_location_key %}selected{% endif %}>{{ L.name or L.key }} ({{ L.key }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Save policies</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if step == 4 %}
+  <section>
+    <h2>4. Verify auction</h2>
+    <p class="sub">Publishes a throwaway $0.99 hockey auction titled “DO NOT BUY” to prove listing works. Prefer sandbox.</p>
+    {% if not state.ready %}
+      <p class="err">Finish keys, OAuth, and policies first.</p>
+    {% else %}
+      <form method="post" action="/setup/verify" class="form">
+        <button type="submit">Publish verify auction</button>
+      </form>
+      {% if verify %}
+        {% if verify.ok %}
+          <p>Listed. status={{ verify.offer_status }}</p>
+          <ul class="events">
+            <li>sku: {{ verify.sku }}</li>
+            <li>offer: {{ verify.offer_id }}</li>
+            <li>listing: {{ verify.listing_id }}</li>
+            <li><a href="{{ verify.listing_url }}" target="_blank" rel="noreferrer">Open listing</a></li>
+          </ul>
+          <form method="post" action="/setup/verify/end" class="form">
+            <input type="hidden" name="offer_id" value="{{ verify.offer_id }}" />
+            <input type="hidden" name="sku" value="{{ verify.sku }}" />
+            <button type="submit">End / withdraw verify listing</button>
+          </form>
+        {% else %}
+          <p class="err">{{ verify.error }}</p>
+        {% endif %}
+      {% endif %}
+      <p><a class="btn" href="/">Go to monitor →</a></p>
+    {% endif %}
+  </section>
+  {% endif %}
+</body>
+</html>

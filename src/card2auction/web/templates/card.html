@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Card #{{ card.id }}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <p><a href="/">← monitor</a></p>
+    <h1>{{ card.title or ('Card #' ~ card.id) }}</h1>
+    <p class="sub">status: <strong>{{ card.status }}</strong></p>
+  </header>
+
+  <section class="pair">
+    {% for img in images %}
+      <figure>
+        <img src="/media?path={{ (img.archived_path or img.source_path)|urlencode }}" alt="{{ img.side }}" />
+        <figcaption>{{ img.side }}</figcaption>
+      </figure>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2>Identity</h2>
+    <pre>{{ card.identity_json or '(not identified)' }}</pre>
+    {% if card.error %}<p class="err">{{ card.error }}</p>{% endif %}
+  </section>
+
+  <section>
+    <h2>Listing</h2>
+    {% if listing %}
+      <ul class="events">
+        <li>sku: {{ listing.sku }}</li>
+        <li>offer: {{ listing.offer_id }}</li>
+        <li>listing: {{ listing.listing_id }}</li>
+        <li>status: {{ listing.status }}</li>
+      </ul>
+      {% if listing_url %}<p><a href="{{ listing_url }}" target="_blank" rel="noreferrer">Open on eBay</a></p>{% endif %}
+      {% if listing.raw_error %}<p class="err">{{ listing.raw_error }}</p>{% endif %}
+    {% else %}
+      <p>Not listed yet.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Browse comps</h2>
+    {% if comps %}
+      <p class="sub">query: <code>{{ comps.query }}</code> — {{ comps.count }} hits —
+        min {{ comps.min_price }} / median {{ comps.median_price }} / max {{ comps.max_price }}
+      </p>
+      <ul class="events">
+        {% for it in comps.items %}
+        <li>
+          {% if it.itemWebUrl %}<a href="{{ it.itemWebUrl }}" target="_blank" rel="noreferrer">{% endif %}
+          {{ it.title }} — {{ it.price }} {{ it.currency or '' }}
+          {% if it.itemWebUrl %}</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p><a class="btn" href="/cards/{{ card.id }}/comps.json">comps JSON</a></p>
+    {% elif comps_error %}
+      <p class="err">{{ comps_error }}</p>
+    {% else %}
+      <p class="sub">Identify the card (and connect eBay) to load comps.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Fee sketch</h2>
+    {% if fee %}
+      <ul class="events">
+        <li>at start ${{ fee.at_start.sold_price }}:
+          fees ~${{ fee.at_start.total_ebay_fees }},
+          payout ~${{ fee.at_start.payout }}
+        </li>
+        {% if fee.at_median %}
+        <li>at median comp ${{ fee.at_median.sold_price }}:
+          fees ~${{ fee.at_median.total_ebay_fees }},
+          payout ~${{ fee.at_median.payout }}
+        </li>
+        {% endif %}
+      </ul>
+      <p class="sub">Trading-card FVF approx — not tax advice. <a href="/ebay/fees.json?sold_price=10">fees JSON</a></p>
+    {% else %}
+      <p class="sub">Available after identify.</p>
+    {% endif %}
+  </section>
+
+  <section class="actions">
+    <form method="post" action="/cards/{{ card.id }}/retry-identify"><button type="submit">Retry identify</button></form>
+    <form method="post" action="/cards/{{ card.id }}/retry-list"><button type="submit">Retry list</button></form>
+  </section>
+</body>
+</html>

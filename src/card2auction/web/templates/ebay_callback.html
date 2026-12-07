@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>eBay OAuth callback</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <p><a href="/">← monitor</a></p>
+    <h1>Paste eBay authorization</h1>
+    <p class="sub">After <a href="/ebay/connect">Connect eBay</a>, eBay redirects to its success page. Copy the <code>code</code> from the address bar (or the whole URL) and paste it here.</p>
+  </header>
+  <form method="post" class="form">
+    <label>Authorization code
+      <input name="code" placeholder="v^1.1#i^1#..." />
+    </label>
+    <label>Or full redirect URL
+      <input name="redirect_url" placeholder="https://...?...&code=..." />
+    </label>
+    <button type="submit">Save refresh token</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>card2auction</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <meta http-equiv="refresh" content="15" />
+</head>
+<body>
+  <header>
+    <h1>card2auction</h1>
+    <p class="sub">Ops monitor — drop photos in <code>{{ inbox }}</code> → identify → auto-list → <code>{{ listed }}</code></p>
+    {% if connected %}<p class="sub">eBay connected — refresh token saved.</p>{% endif %}
+  </header>
+
+  <section class="status-row">
+    {% for status, n in counts.items() %}
+      <div class="pill"><span>{{ status }}</span><strong>{{ n }}</strong></div>
+    {% else %}
+      <div class="pill"><span>empty</span><strong>0</strong></div>
+    {% endfor %}
+    <div class="pill"><span>env</span><strong>{% if sandbox %}sandbox{% else %}production{% endif %}</strong></div>
+    <div class="pill"><span>auto_list</span><strong>{{ auto_list }}</strong></div>
+    <div class="pill"><span>ebay</span><strong>{% if ebay_ok %}ok{% else %}off{% endif %}</strong></div>
+    <div class="pill"><span>policies</span><strong>{{ policies_ok }}</strong></div>
+    <a class="btn" href="/setup">setup / OAuth</a>
+    <a class="btn" href="/health">health</a>
+    <a class="btn" href="/ebay/status">eBay policies</a>
+    <a class="btn" href="/?skip_setup=1">skip setup gate</a>
+  </section>
+  {% if not ebay_ok %}<p class="err">{{ ebay_msg }}</p>{% endif %}
+
+  <section>
+    <h2>Cards</h2>
+    <div class="grid">
+      {% for card in cards %}
+      <a class="card" href="/cards/{{ card.id }}">
+        {% set img = card.images[0] if card.images else None %}
+        {% if img %}
+          <img src="/media?path={{ (img.archived_path or img.source_path)|urlencode }}" alt="" />
+        {% else %}
+          <div class="ph">no image</div>
+        {% endif %}
+        <div class="meta">
+          <div class="title">{{ card.title or ('#' ~ card.id) }}</div>
+          <div class="status">{{ card.status }}</div>
+          {% if card.error %}<div class="err">{{ card.error[:120] }}</div>{% endif %}
+          {% if card.listing_url %}<div class="link">listed</div>{% endif %}
+        </div>
+      </a>
+      {% else %}
+      <p class="empty">No cards yet. Drop front/back images into the inbox.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>Recent events</h2>
+    <ul class="events">
+      {% for e in events %}
+      <li><code>{{ e.created_at }}</code> {{ e.kind }} {% if e.card_id %}#{{ e.card_id }}{% endif %} — {{ e.detail or '' }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</body>
+</html>

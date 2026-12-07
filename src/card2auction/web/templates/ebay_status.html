@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>eBay status — card2auction</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <p><a href="/">← monitor</a></p>
+    <h1>eBay policies</h1>
+    <p class="sub">IDs from Seller Hub / Account API — paste into <code>.env</code>.</p>
+  </header>
+
+  <section class="status-row">
+    <div class="pill"><span>policies_ok</span><strong>{{ summary.policies_ok }}</strong></div>
+    <a class="btn" href="/ebay/connect">connect eBay</a>
+    <a class="btn" href="/ebay/callback">paste code</a>
+    <a class="btn" href="/ebay/status.json">JSON</a>
+  </section>
+
+  {% if summary.error %}
+  <p class="err">{{ summary.error }}</p>
+  {% endif %}
+
+  <section>
+    <h2>Configured in .env</h2>
+    <ul class="events">
+      <li>fulfillment: {{ summary.configured.fulfillment_policy_id or '(missing)' }}</li>
+      <li>payment: {{ summary.configured.payment_policy_id or '(missing)' }}</li>
+      <li>return: {{ summary.configured.return_policy_id or '(missing)' }}</li>
+      <li>location: {{ summary.configured.location_key or '(missing)' }}</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Fulfillment policies</h2>
+    <ul class="events">
+      {% for p in summary.fulfillment %}
+      <li><code>{{ p.id }}</code> — {{ p.name }}</li>
+      {% else %}
+      <li>none / not loaded</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Payment policies</h2>
+    <ul class="events">
+      {% for p in summary.payment %}
+      <li><code>{{ p.id }}</code> — {{ p.name }}</li>
+      {% else %}
+      <li>none / not loaded</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Return policies</h2>
+    <ul class="events">
+      {% for p in summary.return %}
+      <li><code>{{ p.id }}</code> — {{ p.name }}</li>
+      {% else %}
+      <li>none / not loaded</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Inventory locations</h2>
+    <ul class="events">
+      {% for L in summary.locations %}
+      <li><code>{{ L.key }}</code> — {{ L.name }}</li>
+      {% else %}
+      <li>none / not loaded</li>
+      {% endfor %}
+    </ul>
+  </section>
+</body>
+</html>

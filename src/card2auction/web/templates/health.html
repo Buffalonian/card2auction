@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Health — card2auction</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <p><a href="/">← monitor</a></p>
+    <h1>Health</h1>
+    <p class="sub">Thin ops checks — not a dashboard product.</p>
+  </header>
+
+  <section class="status-row">
+    <div class="pill"><span>overall</span><strong>{% if health.ok %}ok{% else %}degraded{% endif %}</strong></div>
+    <div class="pill"><span>policies</span><strong>{{ health.policies_ok }}</strong></div>
+    <a class="btn" href="/health.json">JSON</a>
+    <a class="btn" href="/ebay/status">eBay policies</a>
+  </section>
+
+  <section>
+    <h2>ToshLLM</h2>
+    <p class="{% if health.toshllm.ok %}{% else %}err{% endif %}">{{ health.toshllm.detail }}</p>
+  </section>
+
+  <section>
+    <h2>eBay</h2>
+    <p class="{% if health.ebay.ok %}{% else %}err{% endif %}">{{ health.ebay.detail }}</p>
+  </section>
+
+  <section>
+    <h2>Queue</h2>
+    <ul class="events">
+      {% for status, n in health.counts.items() %}
+      <li>{{ status }}: {{ n }}</li>
+      {% else %}
+      <li>empty</li>
+      {% endfor %}
+    </ul>
+  </section>
+</body>
+</html>
